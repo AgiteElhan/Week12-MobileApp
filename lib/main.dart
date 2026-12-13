@@ -29,21 +29,39 @@ class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyApp();
+  State<MyApp> createState() => _MyAppState();
 }
 
-class _MyApp extends State<MyApp> {
+class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Task Week9 agit',
       navigatorKey: navigatorKey,
-      initialRoute: '/',
-      routes: {
-        '/' : (context)=> LoginPage(),
-        '/home' :(context) => HomePage(),
-      },
+
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
+
+          if (snapshot.hasData) {
+            return DashboardScreen(
+              key: ValueKey(snapshot.data!.uid),
+              user: snapshot.data!,
+            );
+          }
+
+          return LoginPage();
+        },
+      ),
     );
   }
 }
