@@ -1,147 +1,150 @@
-# Notifikasi Kampus - Firebase Cloud Messaging (FCM)
+# Aplikasi Chatting - Firebase Cloud Messaging (FCM)
 
-Aplikasi Notifikasi Kampus merupakan project pengembangan aplikasi mobile berbasis Flutter yang menggunakan **Firebase Cloud Messaging (FCM)** untuk mengirim dan menerima push notification.
+Aplikasi Chatting merupakan project pengembangan aplikasi mobile berbasis Flutter yang menggunakan **Firebase Cloud Messaging (FCM)** untuk mengirimkan notifikasi pesan secara real-time kepada pengguna lain.
 
-Project ini dibuat untuk memenuhi tugas perkuliahan, yaitu melakukan penyesuaian kode pada halaman **Homepage menggunakan kode yang diberikan oleh dosen**, kemudian mengimplementasikan fitur pengiriman notifikasi kepada 6 orang teman.
-
-Pengujian dilakukan dengan mengirimkan notifikasi secara individual kepada setiap penerima. Hasil pengujian menunjukkan bahwa seluruh notifikasi berhasil dikirim melalui FCM dan berhasil dibuka oleh masing-masing penerima.
+Project ini dibuat untuk memenuhi tugas perkuliahan, yaitu mengimplementasikan fitur **chatting antar pengguna** dengan memanfaatkan FCM sebagai media pengiriman notifikasi ketika terdapat pesan baru. Pengguna dapat membuka halaman chatting melalui dashboard, memilih teman, mengirim pesan, menerima notifikasi pesan masuk, serta melihat status pesan yang sudah terbaca.
 
 ## Tujuan Project
 
-1. Mengimplementasikan kode Homepage sesuai dengan kode yang diberikan oleh dosen.
-2. Mengintegrasikan Firebase Cloud Messaging (FCM) untuk pengiriman push notification.
-3. Mengirimkan notifikasi kepada 6 orang teman melalui web admin.
-4. Menampilkan detail notifikasi pada aplikasi mobile.
-5. Mencatat status baca notifikasi dan menampilkannya pada halaman riwayat web admin.
+1. Mengimplementasikan fitur chatting antar pengguna pada aplikasi mobile Flutter.
+2. Mengintegrasikan Firebase Cloud Messaging (FCM) untuk notifikasi pesan baru.
+3. Menampilkan menu atau tombol chatting pada halaman Dashboard.
+4. Menampilkan daftar teman atau daftar percakapan yang dapat dipilih pengguna.
+5. Mengirim dan menerima pesan melalui halaman ruang chatting.
+6. Menampilkan notifikasi pesan masuk pada perangkat teman penerima.
+7. Mencatat dan menampilkan status pesan yang sudah terbaca oleh penerima.
 
 ## Fitur Aplikasi
 
-### Aplikasi Mobile
-- Menerima push notification menggunakan Firebase Cloud Messaging.
-- Menampilkan notifikasi pada perangkat penerima.
-- Menampilkan halaman Detail Notif ketika notifikasi dibuka.
-- Menampilkan judul dan isi notifikasi.
-- Menampilkan data tambahan (data payload), seperti kategori dan notification_id.
-- Mencatat status baca notifikasi.
+### Dashboard
 
-### Web Admin
-- **Kirim Notifikasi** — Mengirim notifikasi kepada pengguna yang dipilih.
-- **Data User** — Mengelola data pengguna penerima notifikasi.
-- **Device** — Mengelola perangkat dan token FCM.
-- **Riwayat Notifikasi** — Melihat daftar notifikasi yang telah dikirim.
-- **Status Baca** — Memantau apakah notifikasi sudah dibaca oleh penerima.
+- Menampilkan informasi pengguna yang sedang login.
+- Menampilkan menu **Chat** untuk membuka daftar percakapan.
+- Menampilkan jumlah pesan yang belum dibaca melalui badge notifikasi.
+- Menampilkan menu notifikasi atau inbox apabila tersedia pada aplikasi.
+
+### Daftar Chatting
+
+- Menampilkan daftar teman atau pengguna yang dapat diajak chatting.
+- Menampilkan nama teman pada setiap daftar percakapan.
+- Menampilkan pesan terakhir dari setiap percakapan.
+- Menampilkan waktu pesan terakhir dikirim.
+- Menampilkan jumlah pesan yang belum dibaca.
+- Pengguna dapat menekan salah satu teman untuk membuka ruang chatting.
+
+### Ruang Chatting
+
+- Menampilkan riwayat percakapan antara pengguna dan teman.
+- Pengguna dapat menulis dan mengirim pesan teks.
+- Pesan yang dikirim pengguna ditampilkan pada sisi kanan.
+- Pesan yang diterima dari teman ditampilkan pada sisi kiri.
+- Setiap pesan menampilkan waktu pengiriman.
+- Status pesan ditampilkan pada pesan yang dikirim pengguna.
+- Status berubah menjadi **terbaca** setelah teman membuka percakapan dan membaca pesan tersebut.
+
+### Notifikasi Pesan Masuk
+
+- Teman penerima mendapatkan push notification melalui Firebase Cloud Messaging.
+- Notifikasi menampilkan nama pengirim dan isi pesan.
+- Ketika notifikasi ditekan, aplikasi membuka ruang chatting dengan pengirim.
+- Setelah ruang chatting dibuka, pesan ditandai sebagai sudah terbaca.
+- Badge jumlah pesan belum dibaca akan berkurang atau hilang setelah pesan dibaca.
 
 ## Teknologi yang Digunakan
 
 - Flutter — Pengembangan aplikasi mobile.
-- Firebase Cloud Messaging (FCM) — Layanan push notification.
+- Firebase Cloud Messaging (FCM) — Layanan push notification pesan baru.
 - Firebase Authentication — Autentikasi pengguna.
-- MySQL — Penyimpanan data pengguna, perangkat, dan riwayat notifikasi.
-- Web Admin — Pengelolaan pengiriman dan pemantauan notifikasi.
+- Flask — Backend API untuk pengelolaan pengguna, perangkat, percakapan, dan pesan.
+- MySQL — Penyimpanan data pengguna, token FCM, percakapan, pesan, dan status baca.
+- REST API — Komunikasi antara aplikasi Flutter dan backend.
 
 ## Proses Pengujian
 
-Pengujian dilakukan dengan mengirimkan notifikasi kepada 6 orang teman secara individual melalui halaman web admin.
+Pengujian dilakukan menggunakan dua akun pengguna, yaitu akun pengirim dan akun teman penerima.
 
-### Daftar Penerima Notifikasi
+Skenario pengujian yang dilakukan adalah sebagai berikut:
 
-| No. | Penerima | Email | Notification ID | Status |
-|---|---|---|---|---|
-| 1 | Juna | junaa@gmail.com | 7 | Berhasil dibaca |
-| 2 | Dafa | dafa@gmail.com | 8 | Berhasil dibaca |
-| 3 | Raka | raka@gmail.com | 9 | Berhasil dibaca |
-| 4 | Ical | ical@gmail.com | 10 | Berhasil dibaca |
-| 5 | Tama | taama@gmail.com | 11 | Berhasil dibaca |
-| 6 | Fadhil | fadhil@test.com | 12 | Berhasil dibaca |
+1. Pengirim melakukan login ke aplikasi.
+2. Pengirim membuka halaman Dashboard.
+3. Pengirim menekan menu Chat.
+4. Pengirim memilih teman yang akan diajak chatting.
+5. Pengirim menulis dan mengirim pesan melalui ruang chatting.
+6. Backend menyimpan pesan ke database.
+7. Backend mengirimkan notifikasi pesan baru melalui Firebase Cloud Messaging.
+8. Teman penerima menerima notifikasi pada perangkatnya.
+9. Teman membuka notifikasi atau ruang chatting.
+10. Sistem memperbarui status pesan menjadi sudah terbaca.
+11. Pengirim melihat perubahan status pesan pada ruang chatting.
 
-**Hasil pengujian:**
-- Total penerima: 6 orang.
-- Notifikasi berhasil dikirim: 6 notifikasi.
-- Status pengiriman FCM: 1 OK untuk setiap penerima.
-- Notifikasi berhasil dibaca: 6 notifikasi.
+### Hasil Pengujian
+
+| No. | Pengujian | Hasil |
+|---|---|---|
+| 1 | Membuka menu Chat dari Dashboard | Berhasil |
+| 2 | Menampilkan daftar teman atau percakapan | Berhasil |
+| 3 | Membuka ruang chatting dengan teman | Berhasil |
+| 4 | Mengirim pesan kepada teman | Berhasil |
+| 5 | Teman menerima notifikasi FCM | Berhasil |
+| 6 | Teman membuka pesan dari notifikasi | Berhasil |
+| 7 | Status pesan berubah menjadi terbaca | Berhasil |
+
+Berdasarkan hasil pengujian, fitur chatting dan notifikasi pesan menggunakan Firebase Cloud Messaging berhasil berjalan. Pesan yang dikirim dapat diterima oleh teman melalui notifikasi, kemudian status pesan berubah setelah pesan dibuka dan dibaca oleh penerima.
 
 ## Bukti Implementasi dan Pengujian
 
-Seluruh screenshot berikut digunakan sebagai dokumentasi bahwa perubahan Homepage dan fitur pengiriman notifikasi telah berhasil diimplementasikan.
+Seluruh screenshot berikut digunakan sebagai dokumentasi bahwa fitur Dashboard, daftar chatting, ruang chatting, notifikasi pesan masuk, dan status terbaca telah berhasil diimplementasikan.
 
-### 1. Tampilan Homepage
+### 1. Tampilan Dashboard
 
-Screenshot halaman Homepage setelah menggunakan kode yang diberikan oleh dosen.
+Screenshot halaman Dashboard yang menampilkan menu Chat dan jumlah pesan yang belum dibaca.
 
-![Homepage Aplikasi](screenshots/homepage.png)
+![Dashboard Aplikasi](screenshots/homepage.png)
 
-### 2. Bukti Detail Notifikasi pada 6 Penerima
+### 2. Halaman Daftar Chatting
 
-Berikut merupakan bukti tampilan Detail Notif pada masing-masing perangkat penerima.
+Screenshot halaman daftar chatting yang menampilkan daftar teman atau percakapan yang tersedia.
 
-**1. Juna**
+![Halaman Daftar Chatting](screenshots/daftar-chatting.png)
 
-![Detail Notifikasi Juna](screenshots/detail-juna.png)
+### 3. Ruang Chatting dengan Teman
 
-**2. Dafa**
+Screenshot ruang chatting dari sisi pengirim ketika mengirim pesan kepada teman.
 
-![Detail Notifikasi Dafa](screenshots/detail-dafa.png)
+![Ruang Chatting dengan Teman](screenshots/chatting-teman.png)
 
-**3. Raka**
+### 4. POV Teman Menerima Pesan
 
-![Detail Notifikasi Raka](screenshots/detail-raka.png)
+Screenshot dari sisi teman penerima ketika menerima notifikasi pesan baru melalui Firebase Cloud Messaging.
 
-**4. Ical**
+![Notifikasi Pesan Masuk pada Perangkat Teman](screenshots/pesan-masuk.png)
 
-![Detail Notifikasi Ical](screenshots/detail-ical.png)
+### 5. POV Teman Membuka Pesan
 
-**5. Tama**
+Screenshot ruang chatting dari sisi teman setelah membuka notifikasi dan membaca pesan yang diterima.
 
-![Detail Notifikasi Tama](screenshots/detail-tama.png)
+![Ruang Chatting dari Sisi Teman](screenshots/teman-buka-chat.png)
 
-**6. Fadhil**
+### 6. Status Pesan Sudah Terbaca
 
-![Detail Notifikasi Fadhil](screenshots/detail-fadhil.png)
+Screenshot dari sisi pengirim yang menunjukkan status pesan telah berubah menjadi sudah terbaca setelah teman membuka percakapan.
 
-### 3. Bukti Status Baca pada Web Admin
-
-Web admin menyediakan halaman Riwayat Notifikasi untuk memantau status pengiriman dan pembacaan notifikasi oleh penerima.
-
-**A. Sebelum Notifikasi Dibaca**
-
-Pada screenshot berikut, notifikasi sudah berhasil dikirim melalui FCM, tetapi sebagian penerima belum membuka notifikasi. Status baca masih menunjukkan `0 / 1`.
-
-![Riwayat Sebelum Dibaca](screenshots/admin-sebelum-dibaca.png)
-
-**B. Setelah Notifikasi Dibaca**
-
-Setelah masing-masing penerima membuka notifikasi pada aplikasi mobile, status baca diperbarui pada halaman Riwayat Notifikasi.
-
-Status `1 / 1` menunjukkan bahwa notifikasi telah dibaca oleh penerima.
-
-![Riwayat Setelah Dibaca](screenshots/admin-sesudah-dibaca.png)
-
-## Data Payload Notifikasi
-
-Setiap notifikasi membawa data tambahan (data payload) yang digunakan untuk mengidentifikasi jenis dan ID notifikasi.
-
-Contoh payload:
-
-```json
-{
-  "kategori": "pengumuman",
-  "notification_id": "7"
-}
-```
-
-Nilai `notification_id` disesuaikan dengan masing-masing notifikasi, mulai dari ID 7 sampai ID 12.
-
-Data tersebut dapat dilihat pada halaman Detail Notif di aplikasi mobile.
+![Status Pesan Sudah Terbaca](screenshots/status-pesan-dibaca.png)
 
 ## Alur Kerja Sistem
 
 1. Pengguna melakukan login pada aplikasi mobile.
 2. Perangkat pengguna didaftarkan dan token FCM disimpan pada database.
-3. Admin membuka web admin Notifikasi Kampus.
-4. Admin memilih menu Kirim Notifikasi.
-5. Admin mengisi judul, isi pesan, dan menentukan penerima.
-6. Backend mengirimkan notifikasi melalui Firebase Cloud Messaging.
-7. Perangkat penerima menerima push notification.
-8. Penerima membuka notifikasi dan melihat Detail Notif.
-9. Sistem mencatat status pembacaan notifikasi.
-10. Admin dapat melihat perubahan status baca melalui menu Riwayat Notifikasi.
+3. Pengguna membuka halaman Dashboard.
+4. Pengguna menekan menu Chat.
+5. Aplikasi menampilkan daftar teman atau daftar percakapan.
+6. Pengguna memilih teman dan membuka ruang chatting.
+7. Pengguna menulis dan mengirim pesan.
+8. Backend menyimpan pesan ke database dengan status belum terbaca.
+9. Backend mengambil token FCM milik teman penerima.
+10. Backend mengirimkan notifikasi pesan baru melalui Firebase Cloud Messaging.
+11. Teman penerima menerima push notification pada perangkatnya.
+12. Teman menekan notifikasi dan diarahkan ke ruang chatting.
+13. Aplikasi mengirimkan permintaan ke backend untuk memperbarui status pesan menjadi sudah terbaca.
+14. Status pesan pada sisi pengirim berubah menjadi terbaca.
+15. Jumlah pesan belum dibaca pada Dashboard dan daftar chatting diperbarui.
