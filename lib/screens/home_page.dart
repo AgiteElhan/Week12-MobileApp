@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:pertemuan_11/widget/info_row.dart';
-import 'package:pertemuan_11/fcm_token_card.dart';
+import 'package:pertemuan_12/widget/info_row.dart';
+import 'package:pertemuan_12/fcm_token_card.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});

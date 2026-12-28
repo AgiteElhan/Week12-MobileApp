@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:pertemuan_11/models/chat.dart';
-import 'package:pertemuan_11/utils/chat_format.dart';
+import 'package:pertemuan_12/models/chat.dart';
+import 'package:pertemuan_12/utils/chat_format.dart';
  
 /// [Materi 10] Widget kecil yang dipakai beberapa halaman chat.
  

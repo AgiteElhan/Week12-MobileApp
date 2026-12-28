@@ -1,8 +1,8 @@
 // [Materi 10] Unit test model & format waktu chat.
 // Jalankan: flutter test test/chat_test.dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pertemuan_11/models/chat.dart';
-import 'package:pertemuan_11/utils/chat_format.dart';
+import 'package:pertemuan_12/models/chat.dart';
+import 'package:pertemuan_12/utils/chat_format.dart';
  
 void main() {
   group('ChatMessage', () {
