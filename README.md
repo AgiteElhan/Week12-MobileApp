@@ -77,21 +77,7 @@ Skenario pengujian yang dilakukan adalah sebagai berikut:
 10. Sistem memperbarui status pesan menjadi sudah terbaca.
 11. Pengirim melihat perubahan status pesan pada ruang chatting.
 
-### Hasil Pengujian
-
-| No. | Pengujian | Hasil |
-|---|---|---|
-| 1 | Membuka menu Chat dari Dashboard | Berhasil |
-| 2 | Menampilkan daftar teman atau percakapan | Berhasil |
-| 3 | Membuka ruang chatting dengan teman | Berhasil |
-| 4 | Mengirim pesan kepada teman | Berhasil |
-| 5 | Teman menerima notifikasi FCM | Berhasil |
-| 6 | Teman membuka pesan dari notifikasi | Berhasil |
-| 7 | Status pesan berubah menjadi terbaca | Berhasil |
-
-Berdasarkan hasil pengujian, fitur chatting dan notifikasi pesan menggunakan Firebase Cloud Messaging berhasil berjalan. Pesan yang dikirim dapat diterima oleh teman melalui notifikasi, kemudian status pesan berubah setelah pesan dibuka dan dibaca oleh penerima.
-
-## Bukti Implementasi dan Pengujian
+## Bukti Implementasi
 
 Seluruh screenshot berikut digunakan sebagai dokumentasi bahwa fitur Dashboard, daftar chatting, ruang chatting, notifikasi pesan masuk, dan status terbaca telah berhasil diimplementasikan.
 
