@@ -10,6 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:pertemuan_11/api/api_service.dart';
 import 'package:pertemuan_11/firebase_options.dart';
 import 'package:pertemuan_11/notification_detail_screen.dart';
+import 'package:pertemuan_11/screens/chat_room_screen.dart';
  
 /// Kunci global Navigator, supaya kita bisa pindah halaman
 /// dari luar widget (misalnya saat notifikasi di-klik).
@@ -53,7 +54,7 @@ class NotificationService {
     }
   }
  
-  /// Channel Android (Android 8+ wajib punya channel).
+  /// Channel Android (Android 8  wajib punya channel).
   /// ID ini HARUS sama dengan yang ada di AndroidManifest.xml
   /// dan di payload Postman ("channel_id").
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
@@ -64,39 +65,51 @@ class NotificationService {
   );
  
   static Future<void> init() async {
-    // 1. Minta izin notifikasi (Android 13+ akan muncul dialog izin)
-    final settings = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-    debugPrint('[FCM] Status izin: ${settings.authorizationStatus}');
- 
-    // 2. Inisialisasi flutter_local_notifications + buat channel
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    await _localNotif.initialize(
-      settings: const InitializationSettings(android: androidInit),
-      // Dipanggil saat notifikasi LOKAL (foreground) di-klik
-      onDidReceiveNotificationResponse: (NotificationResponse response) {
-        if (response.payload != null) {
-          _openDetail(jsonDecode(response.payload!) as Map<String, dynamic>);
-        }
+  final settings = await _messaging.requestPermission(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
+  debugPrint('[FCM] Status izin: ${settings.authorizationStatus}');
+
+  // TAMBAH DEBUG 1 DI SINI
+  debugPrint('[DEBUG] Mulai inisialisasi notifikasi lokal');
+
+  const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+  await _localNotif.initialize(
+    settings: const InitializationSettings(android: androidInit),
+    onDidReceiveNotificationResponse: (NotificationResponse response) {
+      if (response.payload != null) {
+        _openDetail(jsonDecode(response.payload!) as Map<String, dynamic>);
+      }
+    },
+  );
+
+  // TAMBAH DEBUG 2 DI SINI
+  debugPrint('[DEBUG] Notifikasi lokal selesai');
+
+  await _localNotif
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >()
+      ?.createNotificationChannel(_channel);
+
+  // TAMBAH DEBUG 3 DI SINI
+  debugPrint('[DEBUG] Channel selesai, ambil token');
+
+  try {
+    final token = await _messaging.getToken().timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {
+        debugPrint('[FCM] Ambil token timeout');
+        return null;
       },
     );
-    await _localNotif
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.createNotificationChannel(_channel);
- 
-    // 3. Ambil FCM Token (alamat tujuan notifikasi untuk device ini)
-    try {
-      // ignore: deprecated_member_use
-      final token = await _messaging.getToken();
-      debugPrint('[FCM] TOKEN: $token');
-    } catch (e) {
-      debugPrint('[FCM] Gagal mengambil token: $e');
-    }
+
+    debugPrint('[FCM] TOKEN: $token');
+  } catch (e) {
+    debugPrint('[FCM] Gagal mengambil token: $e');
+  }
     // ignore: deprecated_member_use
     _messaging.onTokenRefresh.listen((newToken) async {
       debugPrint('[FCM] TOKEN BARU: $newToken');
@@ -111,8 +124,14 @@ class NotificationService {
     });
  
     // 4. Subscribe ke topic "kelas" (untuk kirim ke banyak device sekaligus)
-    await _messaging.subscribeToTopic('kelas');
- 
+    try {
+      await _messaging.subscribeToTopic('kelas').timeout(
+        const Duration(seconds: 10),
+      );
+      debugPrint('[FCM] Subscribe topic kelas selesai');
+    } catch (e) {
+      debugPrint('[FCM] Gagal subscribe topic: $e');
+    } 
     // 5. FOREGROUND: pesan masuk saat aplikasi sedang dibuka
     FirebaseMessaging.onMessage.listen(_showForegroundNotification);
  
@@ -144,10 +163,17 @@ class NotificationService {
     debugPrint('[FCM] Pesan FOREGROUND: ${message.notification?.title}');
     _foregroundController.add(message); // [Materi 9]
     final notification = message.notification;
-    if (notification == null) return;
+    if (notification == null) return; // contoh: chat_read (data-only)
+ 
+     // [Materi 10] Pesan dari chat yang SEDANG DIBUKA → tidak perlu pop-up,
+     // ruang chat sudah memperbarui dirinya lewat stream di atas.
+    final isChat = message.data['type'] == 'chat';
+    if (isChat && message.data['chat_id'] == '${ChatRoomScreen.activeChatId}') return;
  
     await _localNotif.show(
-      id: notification.hashCode,
+      id: isChat
+         ? 100000  + (int.tryParse('${message.data['chat_id']}') ?? 0)
+          : notification.hashCode,
       title: notification.title,
       body: notification.body,
       notificationDetails: NotificationDetails(
@@ -174,13 +200,24 @@ class NotificationService {
   }
  
   /// Buka halaman detail notifikasi.
+  /// [Materi 10] Notifikasi chat (type = "chat") membuka RUANG CHAT.
+
   static void _openDetail(Map<String, dynamic> data) {
     void push() {
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => NotificationDetailScreen(data: data),
-        ),
-      );
+      final Widget page;
+       if (data['type'] == 'chat') {
+         final chatId = int.parse('${data['chat_id']}');
+         if (ChatRoomScreen.activeChatId == chatId) return; // sudah terbuka
+         page = ChatRoomScreen(
+           chatId: chatId,
+           title: '${data['chat_title'] ?? data['title']}',
+           avatarSeed: int.tryParse('${data['sender_id']}') ?? chatId,
+         );
+       } else {
+         page = NotificationDetailScreen(data: data);
+       }
+       navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => page));
+
     }
  
     // Jika Navigator belum siap (aplikasi baru start), tunggu frame pertama.

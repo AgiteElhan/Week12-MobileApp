@@ -1,109 +1,168 @@
 import 'dart:async';
- 
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:pertemuan_11/api/api_service.dart';
 import 'package:pertemuan_11/fcm_token_card.dart';
 import 'package:pertemuan_11/models/user_profile.dart';
 import 'package:pertemuan_11/notification_service.dart';
+import 'package:pertemuan_11/screens/chat_list_screen.dart';
 import 'package:pertemuan_11/screens/inbox_screen.dart';
 import 'package:pertemuan_11/screens/profile_screen.dart';
- 
+
 /// Dashboard setelah login (pengganti UserInfoScreen di materi 7).
 ///
 /// Saat dibuka:
 ///   1. POST /api/me/login     → user tercatat di MySQL, profil diambil
 ///   2. POST /api/me/devices   → FCM token HP ini didaftarkan ke backend
 ///   3. GET  /api/me/notifications?unread=1 → jumlah belum dibaca (badge)
+///   4. GET  /api/me/chats → jumlah pesan chat belum dibaca ([Materi 10])
 class DashboardScreen extends StatefulWidget {
   final User user;
- 
+
   const DashboardScreen({super.key, required this.user});
- 
+
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
- 
+
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<UserProfile> _profileFuture;
   int _unread = 0;
+  int _chatUnread = 0; // [Materi 10]
   StreamSubscription? _messageSub;
- 
+
   @override
   void initState() {
     super.initState();
     _profileFuture = _syncWithBackend();
+
     // Ada notifikasi masuk saat aplikasi dibuka → perbarui badge
-    _messageSub = NotificationService.onForegroundMessage.listen((_) => _loadUnread());
+    _messageSub =
+        NotificationService.onForegroundMessage.listen((_) => _loadUnread());
   }
- 
+
   @override
   void dispose() {
     _messageSub?.cancel();
     super.dispose();
   }
- 
+
   Future<UserProfile> _syncWithBackend() async {
     final profile = await ApiService.login();
- 
+
     // Daftarkan device. Jika gagal, profil tetap ditampilkan.
     try {
-      final token = await NotificationService.getToken();
-      if (token != null) await ApiService.registerDevice(token);
+      final token = await NotificationService.getToken().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => null,
+      );
+
+      if (token != null) {
+        await ApiService.registerDevice(token);
+      }
     } on ApiException catch (e) {
       debugPrint('[API] Gagal mendaftarkan device: $e');
     }
- 
+
     _loadUnread();
     return profile;
   }
- 
+
   Future<void> _loadUnread() async {
     try {
       final page = await ApiService.getNotifications(unreadOnly: true);
-      if (mounted) setState(() => _unread = page.unreadCount);
+      if (mounted) {
+        setState(() => _unread = page.unreadCount);
+      }
     } on ApiException catch (e) {
       debugPrint('[API] Gagal memuat jumlah belum dibaca: $e');
     }
-  }
- 
-  void _retry() => setState(() => _profileFuture = _syncWithBackend());
- 
-  Future<void> _logout() async {
-    // Hapus token dari backend agar HP ini tidak menerima notifikasi user ini lagi
+
+    // [Materi 10] badge chat
     try {
-      final token = await NotificationService.getToken();
-      if (token != null) await ApiService.unregisterDevice(token);
+      final chats = await ApiService.getChats();
+      if (mounted) {
+        setState(() => _chatUnread = chats.totalUnread);
+      }
+    } on ApiException catch (e) {
+      debugPrint('[API] Gagal memuat jumlah chat belum dibaca: $e');
+    }
+  }
+
+  void _retry() {
+    setState(() => _profileFuture = _syncWithBackend());
+  }
+
+  Future<void> _logout() async {
+    // Hapus token dari backend agar HP ini tidak menerima
+    // notifikasi user ini lagi.
+    try {
+      final token = await NotificationService.getToken().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => null,
+      );
+
+      if (token != null) {
+        await ApiService.unregisterDevice(token);
+      }
     } on ApiException catch (e) {
       debugPrint('[API] Gagal menghapus device: $e');
     }
+
     await FirebaseAuth.instance.signOut();
   }
- 
+
   Future<void> _openProfile(UserProfile profile) async {
     final updated = await Navigator.push<UserProfile>(
       context,
-      MaterialPageRoute(builder: (_) => ProfileScreen(profile: profile)),
+      MaterialPageRoute(
+        builder: (_) => ProfileScreen(profile: profile),
+      ),
     );
+
     if (updated != null) {
       setState(() => _profileFuture = Future.value(updated));
     }
   }
- 
+
   Future<void> _openInbox() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const InboxScreen()),
+      MaterialPageRoute(
+        builder: (_) => const InboxScreen(),
+      ),
     );
     _loadUnread();
   }
- 
+
+  /// [Materi 10]
+  Future<void> _openChats() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ChatListScreen(),
+      ),
+    );
+    _loadUnread();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          // [Materi 10] tombol chat + jumlah pesan belum dibaca
+          IconButton(
+            tooltip: 'Chat',
+            onPressed: _openChats,
+            icon: Badge(
+              isLabelVisible: _chatUnread > 0,
+              label: Text('$_chatUnread'),
+              child: const Icon(Icons.chat),
+            ),
+          ),
           IconButton(
             tooltip: 'Kotak Masuk',
             onPressed: _openInbox,
@@ -124,8 +183,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         future: _profileFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
+
           if (snapshot.hasError) {
             return Center(
               child: Padding(
@@ -133,24 +195,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
+                    const Icon(
+                      Icons.cloud_off,
+                      size: 64,
+                      color: Colors.grey,
+                    ),
                     const SizedBox(height: 12),
-                    Text(snapshot.error.toString(), textAlign: TextAlign.center),
+                    Text(
+                      snapshot.error.toString(),
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 12),
-                    ElevatedButton(onPressed: _retry, child: const Text('Coba lagi')),
+                    ElevatedButton(
+                      onPressed: _retry,
+                      child: const Text('Coba lagi'),
+                    ),
                   ],
                 ),
               ),
             );
           }
+
           return _buildProfile(snapshot.data!);
         },
       ),
     );
   }
- 
+
   Widget _buildProfile(UserProfile p) {
     final photo = p.photoUrl ?? widget.user.photoURL;
+
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -159,24 +233,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
             radius: 48,
             backgroundImage: photo != null ? NetworkImage(photo) : null,
             child: photo == null
-                ? Text(p.displayName[0].toUpperCase(),
-                    style: const TextStyle(fontSize: 36))
+                ? Text(
+                    p.displayName[0].toUpperCase(),
+                    style: const TextStyle(fontSize: 36),
+                  )
                 : null,
           ),
         ),
         const SizedBox(height: 12),
-        Text(p.displayName,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-        Text(p.email, textAlign: TextAlign.center),
+        Text(
+          p.displayName,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          p.email,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 16),
         if (!p.isComplete)
           Card(
             color: Colors.orange.shade50,
             child: ListTile(
-              leading: const Icon(Icons.info, color: Colors.orange),
+              leading: const Icon(
+                Icons.info,
+                color: Colors.orange,
+              ),
               title: const Text('Lengkapi profil Anda'),
-              subtitle: const Text('NIM dan Program Studi belum diisi'),
+              subtitle: const Text(
+                'NIM dan Program Studi belum diisi',
+              ),
               onTap: () => _openProfile(p),
             ),
           ),
@@ -202,25 +291,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: ListTile(
             leading: const Icon(Icons.inbox),
             title: const Text('Kotak Masuk'),
-            subtitle: Text(_unread > 0 ? '$_unread belum dibaca' : 'Semua sudah dibaca'),
+            subtitle: Text(
+              _unread > 0
+                  ? '$_unread belum dibaca'
+                  : 'Semua sudah dibaca',
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openInbox,
           ),
         ),
+
+        // [Materi 10] kartu Chat
+        Card(
+          elevation: 2,
+          child: ListTile(
+            leading: const Icon(
+              Icons.chat,
+              color: Color(0xFF075E54),
+            ),
+            title: const Text('Chat'),
+            subtitle: Text(
+              _chatUnread > 0
+                  ? '$_chatUnread pesan belum dibaca'
+                  : 'Kirim pesan ke teman & dosen',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _openChats,
+          ),
+        ),
+
         const SizedBox(height: 8),
+
         // Masih berguna untuk uji coba lewat Postman (materi 7)
         const ExpansionTile(
           title: Text('Info teknis: FCM Token'),
-          children: [FcmTokenCard()],
+          children: [
+            FcmTokenCard(),
+          ],
         ),
       ],
     );
   }
- 
-  Widget _row(String label, String? value) => ListTile(
-        dense: true,
-        title: Text(label, style: const TextStyle(color: Colors.grey)),
-        trailing: Text(value ?? '-', style: const TextStyle(fontSize: 15)),
-      );
-}
 
+  Widget _row(String label, String? value) {
+    return ListTile(
+      dense: true,
+      title: Text(
+        label,
+        style: const TextStyle(color: Colors.grey),
+      ),
+      trailing: Text(
+        value ?? '-',
+        style: const TextStyle(fontSize: 15),
+      ),
+    );
+  }
+}
